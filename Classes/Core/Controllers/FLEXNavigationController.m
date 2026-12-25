@@ -55,7 +55,31 @@ static const NSInteger kFLEXNavBarDoneItemTag = 0x00D09E;
 
 + (instancetype)withRootViewController:(UIViewController *)rootVC {
     FLEXNavigationController *nav = [[self alloc] initWithRootViewController:rootVC];
+    if (@available(iOS 15.0, *)) {
+        [nav configureSheetPresentation];
+    }
     return nav;
+}
+
+// Configure the sheet before UIKit starts presenting it. In viewWillAppear: the
+// background can appear at its final position while the content is still sliding in.
+- (void)configureSheetPresentation API_AVAILABLE(ios(15.0)) {
+    UISheetPresentationController *presenter = self.sheetPresentationController;
+    UISheetPresentationControllerDetent *mediumDetent = UISheetPresentationControllerDetent.mediumDetent;
+    UISheetPresentationControllerDetent *largeDetent = UISheetPresentationControllerDetent.largeDetent;
+    if (@available(iOS 26.1, *)) {
+        UIColorEffect *groupedBackground = [UIColorEffect
+            effectWithColor:UIColor.systemGroupedBackgroundColor
+        ];
+        presenter.backgroundEffect = groupedBackground;
+        mediumDetent.backgroundEffect = groupedBackground;
+        largeDetent.backgroundEffect = groupedBackground;
+    }
+
+    presenter.detents = @[mediumDetent, largeDetent];
+    presenter.prefersScrollingExpandsWhenScrolledToEdge = NO;
+    presenter.selectedDetentIdentifier = UISheetPresentationControllerDetentIdentifierLarge;
+    presenter.largestUndimmedDetentIdentifier = UISheetPresentationControllerDetentIdentifierLarge;
 }
 
 - (void)viewDidLoad {
@@ -85,23 +109,6 @@ static const NSInteger kFLEXNavBarDoneItemTag = 0x00D09E;
 
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
-
-    UISheetPresentationController *presenter = self.sheetPresentationController;
-    UISheetPresentationControllerDetent *mediumDetent = UISheetPresentationControllerDetent.mediumDetent;
-    UISheetPresentationControllerDetent *largeDetent = UISheetPresentationControllerDetent.largeDetent;
-    if (@available(iOS 26.1, *)) {
-        UIColorEffect *groupedBackground = [UIColorEffect
-            effectWithColor:UIColor.systemGroupedBackgroundColor
-        ];
-        presenter.backgroundEffect = groupedBackground;
-        mediumDetent.backgroundEffect = groupedBackground;
-        largeDetent.backgroundEffect = groupedBackground;
-    }
-
-    presenter.detents = @[mediumDetent, largeDetent];
-    presenter.prefersScrollingExpandsWhenScrolledToEdge = NO;
-    presenter.selectedDetentIdentifier = UISheetPresentationControllerDetentIdentifierLarge;
-    presenter.largestUndimmedDetentIdentifier = UISheetPresentationControllerDetentIdentifierLarge;
 
     if (self.beingPresented && !self.didSetupPendingDismissButtons) {
         for (UIViewController *vc in self.viewControllers) {
