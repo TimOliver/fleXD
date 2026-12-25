@@ -20,6 +20,8 @@
 #import "FLEXMethod.h"
 #import "FLEXIvar.h"
 #import "FLEXNewRootClass.h"
+#import "FLEXExplorerViewController.h"
+#import "FLEXExplorerToolbar.h"
 
 @interface Subclass : NSObject {
     @public
@@ -39,6 +41,28 @@
 @end
 
 @implementation FLEXTests
+
+- (void)testExplorerReceivesTheEntireCloseButton {
+    FLEXExplorerViewController *explorer = [FLEXExplorerViewController new];
+    explorer.view.frame = CGRectMake(0, 0, 500, 500);
+    FLEXExplorerToolbar *toolbar = explorer.explorerToolbar;
+    toolbar.frame = CGRectMake(80, 80, 300, 60);
+    [toolbar layoutIfNeeded];
+
+    UIButton *close = toolbar.closeButton;
+    CGRect target = [close convertRect:close.bounds toView:explorer.view];
+    XCTAssertEqual(CGRectGetWidth(target), 44);
+    XCTAssertEqual(CGRectGetHeight(target), 44);
+    for (CGFloat x = 1; x < 44; x += 42) {
+        for (CGFloat y = 1; y < 44; y += 42) {
+            CGPoint point = [close convertPoint:CGPointMake(x, y) toView:explorer.view];
+            XCTAssertTrue([explorer shouldReceiveTouchAtWindowPoint:point]);
+            XCTAssertEqual([explorer.view hitTest:point withEvent:nil], close);
+        }
+    }
+    CGPoint outside = CGPointMake(CGRectGetMaxX(target) + 1, CGRectGetMinY(target));
+    XCTAssertFalse([explorer shouldReceiveTouchAtWindowPoint:outside]);
+}
 
 - (void)testRuntimeAdditions {
     XCTAssertEqual(1, NSObject.flex_classHierarchy.count);

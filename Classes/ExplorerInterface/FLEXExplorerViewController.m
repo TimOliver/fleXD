@@ -1293,6 +1293,13 @@ static BOOL FLEXIsDefaultSkippedView(UIView *view) {
         }
     }
 
+    // Ask the toolbar before testing the app underneath. The close button's
+    // 44 pt target extends beyond the pill, except while the toolbar is stashed.
+    CGPoint toolbarPoint = [self.explorerToolbar convertPoint:pointInLocalCoordinates fromView:self.view];
+    if ([self.explorerToolbar hitTest:toolbarPoint withEvent:nil]) {
+        return YES;
+    }
+
     // If the touch lands on a view matched by the skipped-view predicate
     // or the built-in iOS 26+ default skip list, let it pass through so
     // the view remains interactive during select/move mode.
@@ -1301,33 +1308,14 @@ static BOOL FLEXIsDefaultSkippedView(UIView *view) {
         if (appKeyWindow) {
             const CGPoint pointInWindow = [appKeyWindow convertPoint:pointInWindowCoordinates fromView:nil];
             UIView *const hitView = [appKeyWindow hitTest:pointInWindow withEvent:nil];
-            // ...but a touch that's actually on our toolbar (e.g. a stashed
-            // sliver parked over a skipped app view) is always ours — never pass
-            // it through, or the sliver becomes impossible to grab back.
-            const BOOL onToolbar = CGRectContainsPoint(self.explorerToolbar.frame, pointInLocalCoordinates);
-            if (hitView && !onToolbar && (FLEXIsDefaultSkippedView(hitView) ||
+            if (hitView && (FLEXIsDefaultSkippedView(hitView) ||
                             (self.skippedViewPredicate && self.skippedViewPredicate(hitView)))) {
                 return NO;
             }
         }
     }
 
-    // Always if we're in selection mode
-    if (self.currentMode == FLEXExplorerModeSelect) {
-        return YES;
-    }
-    
-    // Always in move mode too
-    if (self.currentMode == FLEXExplorerModeMove) {
-        return YES;
-    }
-    
-    // Always if it's on the toolbar
-    if (CGRectContainsPoint(self.explorerToolbar.frame, pointInLocalCoordinates)) {
-        return YES;
-    }
-
-    return NO;
+    return self.currentMode == FLEXExplorerModeSelect || self.currentMode == FLEXExplorerModeMove;
 }
 
 
